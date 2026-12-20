@@ -1,0 +1,17 @@
+{
+  "name": "feedback-intake-service",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build:contract": "npm run build -w @feedback/contract",
+    "dev": "npm run build:contract && concurrently -n api,web \"npm run start:dev -w @feedback/api\" \"npm run dev -w @feedback/web\"",
+    "test": "npm run build:contract && npm test -w @feedback/api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "typescript": "^6.0.3"
+  }
+}
