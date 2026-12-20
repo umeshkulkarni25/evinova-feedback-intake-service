@@ -1,0 +1,41 @@
+{
+  "rules": [
+    {
+      "keywords": ["crash", "bug", "error", "broken"],
+      "response": {
+        "category": "bug",
+        "sentiment": "negative",
+        "severity": "high",
+        "summary": "User reports a crash or bug",
+        "suggestedAction": "Reproduce the problem and open a bug ticket"
+      }
+    },
+    {
+      "keywords": ["please add", "would be great", "feature", "wish"],
+      "response": {
+        "category": "feature_request",
+        "sentiment": "neutral",
+        "severity": "medium",
+        "summary": "User asks for a new capability",
+        "suggestedAction": "Add the request to the product backlog"
+      }
+    },
+    {
+      "keywords": ["love", "great", "thanks", "awesome"],
+      "response": {
+        "category": "praise",
+        "sentiment": "positive",
+        "severity": "low",
+        "summary": "User is happy with the product",
+        "suggestedAction": "Share the praise with the team"
+      }
+    }
+  ],
+  "default": {
+    "category": "other",
+    "sentiment": "neutral",
+    "severity": "low",
+    "summary": "General feedback",
+    "suggestedAction": "Review the feedback manually"
+  }
+}
