@@ -1,9 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ulid } from 'ulid';
 import { ExtractedFields, FeedbackRecord } from '@feedback/contract';
-import { FEEDBACK_EXTRACTOR, FeedbackExtractor } from './extractor';
+import { ExtractorUnavailableError, FEEDBACK_EXTRACTOR, FeedbackExtractor } from './extractor';
 import { FEEDBACK_REPOSITORY, FeedbackRepository } from './repository';
-import { ExtractionInvalidError, RecordNotFoundError } from './errors';
+import { ExtractionInvalidError, ExtractionUnavailableError, RecordNotFoundError } from './errors';
 
 const MAX_ATTEMPTS = 2;
 
@@ -18,8 +18,17 @@ export class FeedbackService {
 
   async submit(text: string): Promise<FeedbackRecord> {
     let validationError: string | undefined;
+    let lastFailure: 'invalid' | 'unavailable' = 'invalid';
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      const raw = await this.extractor.extract(text, validationError);
+      let raw: unknown;
+      try {
+        raw = await this.extractor.extract(text, validationError);
+      } catch (error) {
+        if (!(error instanceof ExtractorUnavailableError)) throw error;
+        this.logger.warn(`Attempt ${attempt}: model unavailable: ${error.message}`);
+        lastFailure = 'unavailable';
+        continue;
+      }
       const parsed = ExtractedFields.safeParse(raw);
       if (parsed.success) {
         // Code owns id, timestamp, status and text; the model only supplied the extracted fields.
@@ -35,8 +44,10 @@ export class FeedbackService {
       // Raw output stays in the server log; it is never returned to the caller.
       this.logger.warn(`Attempt ${attempt}: invalid model output ${JSON.stringify(raw)}`);
       validationError = parsed.error.message;
+      lastFailure = 'invalid';
     }
-    throw new ExtractionInvalidError();
+    // The last failure decides the error code.
+    throw lastFailure === 'unavailable' ? new ExtractionUnavailableError() : new ExtractionInvalidError();
   }
   get(id: string): FeedbackRecord {
     const record = this.repository.get(id);
