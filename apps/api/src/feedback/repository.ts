@@ -10,13 +10,16 @@ export interface FeedbackRepository {
 export const FEEDBACK_REPOSITORY = Symbol('FEEDBACK_REPOSITORY');
 
 export class InMemoryFeedbackRepository implements FeedbackRepository {
-  create(_record: FeedbackRecord): FeedbackRecord {
-    throw new Error('not implemented');
+  private readonly records: FeedbackRecord[] = [];
+
+  create(record: FeedbackRecord): FeedbackRecord {
+    this.records.push(record);
+    return record;
   }
-  get(_id: string): FeedbackRecord | undefined {
-    throw new Error('not implemented');
+  get(id: string): FeedbackRecord | undefined {
+    return this.records.find((r) => r.id === id);
   }
   list(): FeedbackRecord[] {
-    throw new Error('not implemented');
+    return [...this.records];
   }
 }

@@ -1,18 +1,19 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { FeedbackService } from './feedback.service';
+import { SubmitFeedbackDto } from './dto';
 
 @Controller('feedback')
 export class FeedbackController {
   constructor(private readonly service: FeedbackService) {}
 
   @Post()
-  submit(@Body() _body: unknown) {
-    throw new Error('not implemented');
+  submit(@Body() body: SubmitFeedbackDto) {
+    return this.service.submit(body.text);
   }
 
   @Get()
   list() {
-    throw new Error('not implemented');
+    return this.service.list();
   }
 
   @Get(':id')
