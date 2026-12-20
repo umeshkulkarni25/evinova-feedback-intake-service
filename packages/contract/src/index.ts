@@ -40,7 +40,7 @@ export const FeedbackRecordList = z.array(FeedbackRecord);
 
 export const ErrorBody = z.object({
   error: z.object({
-    code: z.enum(['INVALID_REQUEST', 'EXTRACTION_UNAVAILABLE', 'EXTRACTION_INVALID']),
+    code: z.enum(['INVALID_REQUEST', 'NOT_FOUND', 'EXTRACTION_UNAVAILABLE', 'EXTRACTION_INVALID']),
     message: z.string(),
   }),
 });

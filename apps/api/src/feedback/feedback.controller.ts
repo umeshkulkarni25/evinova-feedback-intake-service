@@ -17,7 +17,7 @@ export class FeedbackController {
   }
 
   @Get(':id')
-  get(@Param('id') _id: string) {
-    throw new Error('not implemented');
+  get(@Param('id') id: string) {
+    return this.service.get(id);
   }
 }

@@ -1,8 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ulid } from 'ulid';
 import { ExtractedFields, FeedbackRecord } from '@feedback/contract';
 import { FEEDBACK_EXTRACTOR, FeedbackExtractor } from './extractor';
 import { FEEDBACK_REPOSITORY, FeedbackRepository } from './repository';
-import { ExtractionInvalidError } from './errors';
+import { ExtractionInvalidError, RecordNotFoundError } from './errors';
 
 const MAX_ATTEMPTS = 2;
 
@@ -21,7 +22,15 @@ export class FeedbackService {
       const raw = await this.extractor.extract(text, validationError);
       const parsed = ExtractedFields.safeParse(raw);
       if (parsed.success) {
-        throw new Error('not implemented'); // building and storing the record: Scenarios 1 and 3
+        // Code owns id, timestamp, status and text; the model only supplied the extracted fields.
+        const record = FeedbackRecord.parse({
+          ...parsed.data,
+          id: `fb_${ulid()}`,
+          submittedAt: new Date().toISOString(),
+          status: 'new',
+          text,
+        });
+        return this.repository.create(record);
       }
       // Raw output stays in the server log; it is never returned to the caller.
       this.logger.warn(`Attempt ${attempt}: invalid model output ${JSON.stringify(raw)}`);
@@ -29,8 +38,10 @@ export class FeedbackService {
     }
     throw new ExtractionInvalidError();
   }
-  get(id: string): FeedbackRecord | undefined {
-    return this.repository.get(id);
+  get(id: string): FeedbackRecord {
+    const record = this.repository.get(id);
+    if (!record) throw new RecordNotFoundError();
+    return record;
   }
   list(): FeedbackRecord[] {
     return this.repository.list();
