@@ -7,6 +7,8 @@ export interface FeedbackRepository {
   list(): FeedbackRecord[];
 }
 
+export const FEEDBACK_REPOSITORY = Symbol('FEEDBACK_REPOSITORY');
+
 export class InMemoryFeedbackRepository implements FeedbackRepository {
   create(_record: FeedbackRecord): FeedbackRecord {
     throw new Error('not implemented');
