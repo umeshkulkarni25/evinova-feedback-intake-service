@@ -25,14 +25,13 @@ function parseModelOutput(raw: string): unknown {
   }
 }
 
-// Timeouts, rate limits, provider 5xx and network failures are "unavailable"; anything else is a bug.
-function isUnavailable(error: any): boolean {
-  const status = error?.status ?? error?.response?.status;
-  if (typeof status === 'number') return status === 408 || status === 429 || status >= 500;
-  return (
-    ['TimeoutError', 'AbortError'].includes(error?.name) ||
-    /timeout|timed out|fetch failed|network|ECONN|ENOTFOUND/i.test(`${error?.code} ${error?.message}`)
-  );
+// Safe description of a provider failure: error class and HTTP status only.
+// Never the message, which can echo the request, and never the key or the user's text.
+function describeFailure(error: unknown): string {
+  const e = error as { status?: unknown; response?: { status?: unknown }; constructor?: { name?: string } } | null;
+  const status = e?.status ?? e?.response?.status;
+  const name = e?.constructor?.name ?? typeof error;
+  return typeof status === 'number' ? `${name} (HTTP ${status})` : name;
 }
 
 // One class for every provider: only the chat model differs. Retries belong to the service, not LangChain.
@@ -52,8 +51,8 @@ export class LangChainExtractor implements FeedbackExtractor {
       );
       return parseModelOutput(reply.text);
     } catch (error) {
-      if (isUnavailable(error)) throw new ExtractorUnavailableError(String((error as Error).message));
-      throw error;
+      // Any failure of the provider call (404, 401, 403, 429, 5xx, network, timeout) means the model is unavailable.
+      throw new ExtractorUnavailableError(describeFailure(error), { cause: error });
     }
   }
 }
