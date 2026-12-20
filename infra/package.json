@@ -1,0 +1,17 @@
+{
+  "name": "feedback-infra",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "synth": "cdk synth"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.166",
+    "@types/node": "^22.0.0",
+    "aws-cdk": "^2",
+    "aws-cdk-lib": "^2",
+    "constructs": "^10",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.6.0"
+  }
+}
