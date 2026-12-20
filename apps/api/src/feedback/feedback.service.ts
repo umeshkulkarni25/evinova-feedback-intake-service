@@ -16,20 +16,30 @@ export class FeedbackService {
     @Inject(FEEDBACK_REPOSITORY) private readonly repository: FeedbackRepository,
   ) {}
 
+  // One line per attempt. Never the user's text, the prompt, the raw output or a key.
+  private logAttempt(attempt: number, startedAt: number, outcome: 'ok' | 'invalid' | 'unavailable'): void {
+    const { provider = 'unknown', model = 'unknown' } = this.extractor;
+    this.logger.log(
+      `extract provider=${provider} model=${model} attempt=${attempt} durationMs=${Date.now() - startedAt} outcome=${outcome}`,
+    );
+  }
+
   async submit(text: string): Promise<FeedbackRecord> {
     let validationError: string | undefined;
     let lastFailure: 'invalid' | 'unavailable' = 'invalid';
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const startedAt = Date.now();
       let raw: unknown;
       try {
         raw = await this.extractor.extract(text, validationError);
       } catch (error) {
         if (!(error instanceof ExtractorUnavailableError)) throw error;
-        this.logger.warn(`Attempt ${attempt}: model unavailable: ${error.message}`);
+        this.logAttempt(attempt, startedAt, 'unavailable');
         lastFailure = 'unavailable';
         continue;
       }
       const parsed = ExtractedFields.safeParse(raw);
+      this.logAttempt(attempt, startedAt, parsed.success ? 'ok' : 'invalid');
       if (parsed.success) {
         // Code owns id, timestamp, status and text; the model only supplied the extracted fields.
         const record = FeedbackRecord.parse({
@@ -41,8 +51,6 @@ export class FeedbackService {
         });
         return this.repository.create(record);
       }
-      // Raw output stays in the server log; it is never returned to the caller.
-      this.logger.warn(`Attempt ${attempt}: invalid model output ${JSON.stringify(raw)}`);
       validationError = parsed.error.message;
       lastFailure = 'invalid';
     }

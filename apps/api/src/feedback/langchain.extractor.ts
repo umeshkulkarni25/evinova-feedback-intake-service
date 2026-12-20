@@ -36,7 +36,11 @@ function describeFailure(error: unknown): string {
 
 // One class for every provider: only the chat model differs. Retries belong to the service, not LangChain.
 export class LangChainExtractor implements FeedbackExtractor {
-  constructor(private readonly model: BaseChatModel) {}
+  constructor(
+    private readonly chat: BaseChatModel,
+    readonly provider: string,
+    readonly model: string,
+  ) {}
 
   async extract(text: string, validationError?: string): Promise<unknown> {
     // Remove the closing delimiter so the text cannot escape the data block.
@@ -45,7 +49,7 @@ export class LangChainExtractor implements FeedbackExtractor {
       ? `\n\nYour previous answer was rejected: ${validationError}\nReply again with a corrected JSON object.`
       : '';
     try {
-      const reply = await this.model.invoke(
+      const reply = await this.chat.invoke(
         [new SystemMessage(SYSTEM_PROMPT), new HumanMessage(feedback + retryNote)],
         { timeout: TIMEOUT_MS },
       );

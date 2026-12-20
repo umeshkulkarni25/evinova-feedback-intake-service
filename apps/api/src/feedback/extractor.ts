@@ -7,6 +7,9 @@ import { ExtractedFields } from '@feedback/contract';
 // It returns the model's raw output: the service validates it with Zod.
 // On a retry the service passes the previous validation error to add to the prompt.
 export interface FeedbackExtractor {
+  // Labels for the per-attempt log line.
+  readonly provider?: string;
+  readonly model?: string;
   extract(text: string, validationError?: string): Promise<unknown>;
 }
 
@@ -22,6 +25,8 @@ const Fixtures = z.object({
 
 // Default extractor: canned responses from a JSON file, chosen by keyword. No network.
 export class MockExtractor implements FeedbackExtractor {
+  readonly provider = 'mock';
+  readonly model = 'fixtures';
   private readonly fixtures = Fixtures.parse(
     JSON.parse(readFileSync(join(__dirname, '../../fixtures/extractions.json'), 'utf8')),
   );

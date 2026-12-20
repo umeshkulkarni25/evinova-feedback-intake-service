@@ -15,14 +15,16 @@ export function createExtractor(env: NodeJS.ProcessEnv = process.env): FeedbackE
   switch (provider) {
     case 'mock':
       return new MockExtractor();
-    case 'anthropic':
-      return new LangChainExtractor(
-        new ChatAnthropic({ model: 'claude-haiku-5-5', apiKey: requireEnv(env, 'ANTHROPIC_API_KEY', provider), maxRetries: 0 }),
-      );
-    case 'gemini':
-      return new LangChainExtractor(
-        new ChatGoogleGenerativeAI({ model: 'gemini-2.5-flash', apiKey: requireEnv(env, 'GOOGLE_API_KEY', provider), maxRetries: 0 }),
-      );
+    case 'anthropic': {
+      const model = env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
+      const apiKey = requireEnv(env, 'ANTHROPIC_API_KEY', provider);
+      return new LangChainExtractor(new ChatAnthropic({ model, apiKey, maxRetries: 0 }), provider, model);
+    }
+    case 'gemini': {
+      const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+      const apiKey = requireEnv(env, 'GOOGLE_API_KEY', provider);
+      return new LangChainExtractor(new ChatGoogleGenerativeAI({ model, apiKey, maxRetries: 0 }), provider, model);
+    }
     default:
       throw new Error(`Unknown LLM_PROVIDER "${provider}". Use mock, anthropic or gemini.`);
   }
