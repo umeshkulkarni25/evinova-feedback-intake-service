@@ -8,7 +8,8 @@
   "scripts": {
     "build:contract": "npm run build -w @feedback/contract",
     "dev": "npm run build:contract && concurrently -n api,web \"npm run start:dev -w @feedback/api\" \"npm run dev -w @feedback/web\"",
-    "test": "npm run build:contract && npm test -w @feedback/api"
+    "test": "npm run build:contract && npm test -w @feedback/api",
+    "dev:gemini": "npm run build:contract && concurrently -n api,web \"npm run start:dev:gemini -w @feedback/api\" \"npm run dev -w @feedback/web\""
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
