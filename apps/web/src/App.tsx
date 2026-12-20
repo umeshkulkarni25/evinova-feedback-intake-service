@@ -1,8 +1,136 @@
-import { Title } from '@mantine/core';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Badge, Button, Container, Group, Stack, Table, Text, Textarea, Title } from '@mantine/core';
+import { ErrorBody, FeedbackRecordList } from '@feedback/contract';
 import type { FeedbackRecord } from '@feedback/contract';
 
-// Placeholder: the table and counts come in the dashboard step.
+function countBy(records: FeedbackRecord[], key: 'severity' | 'category' | 'sentiment') {
+  const counts = new Map<string, number>();
+  for (const r of records) counts.set(r[key], (counts.get(r[key]) ?? 0) + 1);
+  return [...counts.entries()];
+}
+
+function Aggregate({ title, entries }: { title: string; entries: [string, number][] }) {
+  return (
+    <Stack gap={4}>
+      <Text fw={600}>{title}</Text>
+      <Group gap="xs">
+        {entries.length === 0 ? <Text c="dimmed">none</Text> : null}
+        {entries.map(([name, n]) => (
+          <Badge key={name} variant="light" size="lg">
+            {name}: {n}
+          </Badge>
+        ))}
+      </Group>
+    </Stack>
+  );
+}
+
 export function App() {
-  const records: FeedbackRecord[] = [];
-  return <Title order={2}>Feedback ({records.length})</Title>;
+  const [records, setRecords] = useState<FeedbackRecord[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch('/feedback');
+      if (!res.ok) throw new Error(`GET /feedback failed with ${res.status}`);
+      const list = FeedbackRecordList.parse(await res.json());
+      setRecords([...list].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)));
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function submit() {
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch('/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) {
+        const body = ErrorBody.safeParse(await res.json().catch(() => null));
+        setSubmitError(body.success ? body.data.error.message : `Request failed with ${res.status}`);
+        return;
+      }
+      setText('');
+      await load();
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Container size="xl" py="md">
+      <Stack>
+        <Title order={2}>Feedback ({records.length})</Title>
+
+        <Stack gap="xs">
+          <Textarea
+            label="New feedback"
+            value={text}
+            onChange={(e) => setText(e.currentTarget.value)}
+            minRows={3}
+            autosize
+          />
+          {submitError ? <Alert color="red">{submitError}</Alert> : null}
+          <Group>
+            <Button onClick={() => void submit()} disabled={submitting}>
+              {submitting ? 'Submitting…' : 'Submit'}
+            </Button>
+          </Group>
+        </Stack>
+
+        {loadError ? <Alert color="red">{loadError}</Alert> : null}
+
+        <Group align="flex-start" gap="xl">
+          <Aggregate title="Severity" entries={countBy(records, 'severity')} />
+          <Aggregate title="Category" entries={countBy(records, 'category')} />
+          <Aggregate title="Sentiment" entries={countBy(records, 'sentiment')} />
+        </Group>
+
+        {records.length === 0 ? (
+          <Text c="dimmed">No feedback yet.</Text>
+        ) : (
+          <Table striped>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Submitted</Table.Th>
+                <Table.Th>Category</Table.Th>
+                <Table.Th>Sentiment</Table.Th>
+                <Table.Th>Severity</Table.Th>
+                <Table.Th>Summary</Table.Th>
+                <Table.Th>Suggested action</Table.Th>
+                <Table.Th>Status</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {records.map((r) => (
+                <Table.Tr key={r.id}>
+                  <Table.Td>{r.submittedAt}</Table.Td>
+                  <Table.Td>{r.category}</Table.Td>
+                  <Table.Td>{r.sentiment}</Table.Td>
+                  <Table.Td>{r.severity}</Table.Td>
+                  <Table.Td>{r.summary}</Table.Td>
+                  <Table.Td>{r.suggestedAction}</Table.Td>
+                  <Table.Td>{r.status}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        )}
+      </Stack>
+    </Container>
+  );
 }
