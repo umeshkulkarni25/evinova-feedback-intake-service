@@ -24,5 +24,7 @@ Do not run `cdk deploy` / `cdk bootstrap` until the repository is implemented.
 
 The API routes to the Lambda alias `live`. Rolling back means repointing the alias to a previous version
 (`aws lambda update-alias --function-name <fn> --name live --function-version <N>`).
+Superseded versions are retained (`currentVersionOptions.removalPolicy: RETAIN`), so rollback targets stay available.
+Lambda does not prune them, so old versions need periodic cleanup (code storage quota).
 
 `infra/` is outside the npm workspaces and the API's jest `rootDir` (`apps/api/src`), so it is not part of the test run.

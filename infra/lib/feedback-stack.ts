@@ -49,6 +49,9 @@ export class FeedbackStack extends Stack {
       runtime: lambda.Runtime.NODEJS_22_X,
       memorySize: 512,
       timeout: Duration.seconds(30), // LLM extraction call can be slow
+      // Keep superseded versions (default is DESTROY, which deletes the previous
+      // version on the next deploy and would make alias rollback impossible).
+      currentVersionOptions: { removalPolicy: RemovalPolicy.RETAIN },
       environment: {
         TABLE_NAME: table.tableName,
         LLM_PROVIDER: 'gemini',
@@ -70,7 +73,9 @@ export class FeedbackStack extends Stack {
     // Alias "live": the API routes to this, not to $LATEST. Each deploy publishes a
     // new immutable version and the alias points at it. ROLLBACK = repoint the alias
     // at the previous version (aws lambda update-alias --name live --function-version N);
-    // no rebuild or redeploy of code is needed.
+    // no rebuild or redeploy of code is needed. Old versions are RETAINED (see
+    // currentVersionOptions) so they stay available, but Lambda never prunes them:
+    // clean up old versions periodically (code storage quota).
     const live = new lambda.Alias(this, 'LiveAlias', {
       aliasName: 'live',
       version: fn.currentVersion,
