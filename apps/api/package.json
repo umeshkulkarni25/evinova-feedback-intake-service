@@ -2,6 +2,9 @@
   "name": "@feedback/api",
   "version": "0.0.0",
   "private": true,
+  "engines": {
+    "node": ">=20.12"
+  },
   "scripts": {
     "start:dev": "cross-env LLM_PROVIDER=mock nest start --watch",
     "start:dev:gemini": "cross-env LLM_PROVIDER=gemini nest start --watch",

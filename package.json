@@ -1,6 +1,9 @@
 {
   "name": "feedback-intake-service",
   "private": true,
+  "engines": {
+    "node": ">=20.12"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"
