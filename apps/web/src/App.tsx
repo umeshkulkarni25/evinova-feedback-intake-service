@@ -3,6 +3,8 @@ import { Alert, Badge, Button, Container, Group, Stack, Table, Text, Textarea, T
 import { ErrorBody, FeedbackRecordList } from '@feedback/contract';
 import type { FeedbackRecord } from '@feedback/contract';
 
+const MAX_LENGTH = 2000;
+
 function countBy(records: FeedbackRecord[], key: 'severity' | 'category' | 'sentiment') {
   const counts = new Map<string, number>();
   for (const r of records) counts.set(r[key], (counts.get(r[key]) ?? 0) + 1);
@@ -49,14 +51,20 @@ export function App() {
     void load();
   }, [load]);
 
+  const trimmed = text.trim();
+  // The API trims before checking the length, so count the trimmed text here too.
+  const tooLong = trimmed.length > MAX_LENGTH;
+  const canSubmit = trimmed.length > 0 && !tooLong && !submitting;
+
   async function submit() {
+    if (!canSubmit) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
       const res = await fetch('/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text: trimmed }),
       });
       if (!res.ok) {
         const body = ErrorBody.safeParse(await res.json().catch(() => null));
@@ -83,12 +91,14 @@ export function App() {
             label="New feedback"
             value={text}
             onChange={(e) => setText(e.currentTarget.value)}
+            description={`${trimmed.length} / ${MAX_LENGTH} characters`}
+            error={tooLong ? `Too long: the limit is ${MAX_LENGTH} characters.` : undefined}
             minRows={3}
             autosize
           />
           {submitError ? <Alert color="red">{submitError}</Alert> : null}
           <Group>
-            <Button onClick={() => void submit()} disabled={submitting}>
+            <Button onClick={() => void submit()} disabled={!canSubmit}>
               {submitting ? 'Submitting…' : 'Submit'}
             </Button>
           </Group>
