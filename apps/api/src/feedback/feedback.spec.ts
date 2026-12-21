@@ -16,11 +16,14 @@ const wellFormed = {
 };
 const invalid = { ...wellFormed, severity: 'catastrophic' };
 
-// An extractor stub: attempt N returns (or throws) responses[N]. Counts its calls.
+// An extractor stub: attempt N returns (or throws) responses[N]. Counts its calls and
+// records the arguments of each one.
 function stubExtractor(responses: Array<unknown | Error>) {
   const stub = {
     calls: 0,
-    async extract() {
+    args: [] as Array<{ text: string; validationError?: string }>,
+    async extract(text: string, validationError?: string) {
+      stub.args.push({ text, validationError });
       const next = responses[stub.calls++];
       if (next instanceof Error) throw next;
       return next;
@@ -86,6 +89,11 @@ describe('Feedback intake', () => {
     expect(res.status).toBe(201);
     expect(FeedbackRecord.safeParse(res.body).success).toBe(true);
     expect(model.calls).toBe(2);
+    // The first attempt has no validation error; the retry carries the first attempt's error.
+    expect(model.args[0].validationError).toBeUndefined();
+    expect(model.args[1].text).toBe(TEXT);
+    expect(model.args[1].validationError).toEqual(expect.any(String));
+    expect(model.args[1].validationError).not.toBe('');
   });
 
   it('Model is unavailable', async () => {
@@ -97,6 +105,7 @@ describe('Feedback intake', () => {
 
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe('EXTRACTION_UNAVAILABLE');
+    expect(model.calls).toBe(2);
 
     const list = await request(app.getHttpServer()).get('/feedback');
     expect(list.body).toEqual([]);
