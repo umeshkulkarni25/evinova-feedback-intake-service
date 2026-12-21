@@ -17,10 +17,17 @@ export class FeedbackService {
   ) {}
 
   // One line per attempt. Never the user's text, the prompt, the raw output or a key.
-  private logAttempt(attempt: number, startedAt: number, outcome: 'ok' | 'invalid' | 'unavailable'): void {
+  // `reason` is the extractor's safe failure description (error class and HTTP status).
+  private logAttempt(
+    attempt: number,
+    startedAt: number,
+    outcome: 'ok' | 'invalid' | 'unavailable',
+    reason?: string,
+  ): void {
     const { provider = 'unknown', model = 'unknown' } = this.extractor;
     this.logger.log(
-      `extract provider=${provider} model=${model} attempt=${attempt} durationMs=${Date.now() - startedAt} outcome=${outcome}`,
+      `extract provider=${provider} model=${model} attempt=${attempt} durationMs=${Date.now() - startedAt} outcome=${outcome}` +
+        (reason ? ` reason="${reason}"` : ''),
     );
   }
 
@@ -34,7 +41,7 @@ export class FeedbackService {
         raw = await this.extractor.extract(text, validationError);
       } catch (error) {
         if (!(error instanceof ExtractorUnavailableError)) throw error;
-        this.logAttempt(attempt, startedAt, 'unavailable');
+        this.logAttempt(attempt, startedAt, 'unavailable', error.message);
         lastFailure = 'unavailable';
         continue;
       }

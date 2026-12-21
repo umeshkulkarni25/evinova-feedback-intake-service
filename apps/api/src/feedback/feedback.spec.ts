@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { FeedbackRecord } from '@feedback/contract';
@@ -109,6 +109,26 @@ describe('Feedback intake', () => {
 
     const list = await request(app.getHttpServer()).get('/feedback');
     expect(list.body).toEqual([]);
+  });
+
+  it('Logs the safe failure reason for each unavailable attempt, without user text', async () => {
+    const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
+    try {
+      const failure = new ExtractorUnavailableError('NotFoundError (HTTP 404)');
+      await startApp(stubExtractor([failure, failure]));
+
+      await request(app.getHttpServer()).post('/feedback').send({ text: TEXT });
+
+      const lines = log.mock.calls.map(([line]) => String(line)).filter((line) => line.startsWith('extract '));
+      expect(lines).toHaveLength(2);
+      for (const line of lines) {
+        expect(line).toContain('outcome=unavailable');
+        expect(line).toContain('reason="NotFoundError (HTTP 404)"');
+        expect(line).not.toContain(TEXT);
+      }
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('Request fails validation at the boundary', async () => {

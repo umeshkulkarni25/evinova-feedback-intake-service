@@ -14,6 +14,8 @@ export interface FeedbackExtractor {
 }
 
 // Thrown by an extractor when the model cannot be reached (timeout, rate limit, 5xx, network).
+// The service logs the message, so it must be safe: error class and HTTP status only, never
+// the provider's message, the user's text or a key.
 export class ExtractorUnavailableError extends Error {}
 
 export const FEEDBACK_EXTRACTOR = Symbol('FEEDBACK_EXTRACTOR');
