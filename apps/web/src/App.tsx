@@ -35,12 +35,13 @@ export function App() {
   const load = useCallback(async () => {
     try {
       const res = await fetch('/feedback');
-      if (!res.ok) throw new Error(`GET /feedback failed with ${res.status}`);
+      if (!res.ok) throw new Error(`status ${res.status}`);
       const list = FeedbackRecordList.parse(await res.json());
       setRecords([...list].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)));
       setLoadError(null);
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : String(e));
+      console.error('Failed to load feedback', e);
+      setLoadError("Couldn't load feedback. The server may be starting up or unavailable. Please try again.");
     }
   }, []);
 
@@ -59,13 +60,14 @@ export function App() {
       });
       if (!res.ok) {
         const body = ErrorBody.safeParse(await res.json().catch(() => null));
-        setSubmitError(body.success ? body.data.error.message : `Request failed with ${res.status}`);
+        setSubmitError(body.success ? body.data.error.message : 'Something went wrong submitting your feedback. Please try again.');
         return;
       }
       setText('');
       await load();
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : String(e));
+      console.error('Failed to submit feedback', e);
+      setSubmitError("Couldn't reach the server. Please try again.");
     } finally {
       setSubmitting(false);
     }
