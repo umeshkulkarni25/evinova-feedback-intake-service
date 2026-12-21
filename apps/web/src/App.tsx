@@ -119,6 +119,7 @@ export function App() {
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Submitted</Table.Th>
+                <Table.Th>Feedback</Table.Th>
                 <Table.Th>Category</Table.Th>
                 <Table.Th>Sentiment</Table.Th>
                 <Table.Th>Severity</Table.Th>
@@ -131,6 +132,12 @@ export function App() {
               {records.map((r) => (
                 <Table.Tr key={r.id}>
                   <Table.Td>{r.submittedAt}</Table.Td>
+                  <Table.Td style={{ width: 320, maxWidth: 320 }}>
+                    {/* overflowWrap lets an unbroken string wrap, which lineClamp needs in order to clip it. */}
+                    <Text size="sm" lineClamp={3} title={r.text} style={{ overflowWrap: 'anywhere' }}>
+                      {r.text}
+                    </Text>
+                  </Table.Td>
                   <Table.Td>{r.category}</Table.Td>
                   <Table.Td>{r.sentiment}</Table.Td>
                   <Table.Td>{r.severity}</Table.Td>
