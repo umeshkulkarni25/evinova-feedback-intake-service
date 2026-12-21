@@ -1,5 +1,7 @@
 # PLAN.md — Feedback Intake Service
 
+*The original plan, kept as written. See DECISIONS.md for where the build differs.*
+
 ## Goal and time budget
 
 Build a small service: freeform feedback text in, AI-extracted structured record out, validated against a Zod contract, stored in memory, exposed via a typed API and a minimal dashboard, with the AWS infrastructure described in CDK (not deployed). Target effort is 4–5 hours; actual time is noted in the README.

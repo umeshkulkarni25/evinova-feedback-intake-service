@@ -35,7 +35,7 @@ export const FeedbackRecord = ExtractedFields.extend({
   text: z.string().trim().min(1).max(2000),
 });
 
-// Response shape for the list endpoint, so responses are validated on the way out too.
+// Response shape for the list endpoint. The API does not re-parse on the way out (stored records were validated on creation); the dashboard uses this schema to validate what it receives.
 export const FeedbackRecordList = z.array(FeedbackRecord);
 
 export const ErrorBody = z.object({
