@@ -26,7 +26,6 @@
 - **Test-first covered all five scenarios.** The plan committed only Scenario 2's failing test first. In practice all five failing tests were committed before any implementation (`14877bf`), and each scenario was then implemented in its own commit.
 - **Logging is one safe line per attempt, not raw model output.** The plan logged raw output on failure. Raw output can contain user text, so each attempt logs provider, model, attempt, duration, outcome and, on a provider failure, the error class and HTTP status.
 - **Validation happens where records are created.** The plan said "every boundary, including response out". Every stored record has already passed `FeedbackRecord.parse`, so the API does not re-parse on reads. The dashboard parses responses against the same contract. When the DynamoDB repository replaces the in-memory store, it should parse on read (see HARDENING.md).
-- **No actual-time note in the README.** The plan said it would record the actual time. The brief only asks for a note if the effort ran materially over the target, so none is recorded.
 
 ## Limits
 

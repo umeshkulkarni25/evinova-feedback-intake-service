@@ -3,6 +3,8 @@
 Takes freeform feedback text, extracts a structured record (category, sentiment, severity, summary, suggested action) with an LLM, validates it against a Zod contract and stores it in memory.
 A NestJS API exposes it, a React dashboard shows the records, and a CDK stack describes the AWS deployment (not deployed).
 
+Time spent: about 5 to 5.5 hours.
+
 ## Prerequisites
 
 - Node.js 24 (`nvm use` selects it from `.nvmrc`) and npm.
@@ -54,7 +56,7 @@ npm run dev:gemini
 npm test
 ```
 
-Builds the contract, then runs the Jest suite in `apps/api` (five tests, one per scenario in PLAN.md). There are no UI tests.
+Builds the contract, then runs the Jest suite in `apps/api` (six tests: one per scenario in PLAN.md, plus one for safe failure logging). There are no UI tests.
 
 ## API
 
@@ -104,7 +106,7 @@ Returns one record, or 404 if the id is unknown (replace the id with one returne
 
 ### Errors
 
-Every error has the same body shape, with a fixed message:
+The errors listed below share one body shape, with a fixed message:
 
 ```json
 { "error": { "code": "INVALID_REQUEST", "message": "The request body is invalid. Send { \"text\": string } with 1 to 2000 characters." } }
@@ -116,6 +118,8 @@ Every error has the same body shape, with a fixed message:
 | `NOT_FOUND` | 404 | `GET /feedback/:id` with an unknown id. |
 | `EXTRACTION_INVALID` | 502 | The model's output failed the contract on both attempts. |
 | `EXTRACTION_UNAVAILABLE` | 503 | The model could not be reached on both attempts. |
+
+Malformed JSON (400), unknown routes (404) and unexpected errors (500) return Nest's default error body instead (see HARDENING.md).
 
 Example that triggers 400:
 
