@@ -46,7 +46,7 @@ export class FeedbackStack extends Stack {
       depsLockFilePath: path.join(repoRoot, 'package-lock.json'),
       projectRoot: repoRoot,
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       memorySize: 512,
       timeout: Duration.seconds(30), // LLM extraction call can be slow
       // Keep superseded versions (default is DESTROY, which deletes the previous

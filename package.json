@@ -2,7 +2,7 @@
   "name": "feedback-intake-service",
   "private": true,
   "engines": {
-    "node": ">=20.12"
+    "node": ">=24"
   },
   "workspaces": [
     "apps/*",

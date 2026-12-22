@@ -5,8 +5,7 @@ A NestJS API exposes it, a React dashboard shows the records, and a CDK stack de
 
 ## Prerequisites
 
-- Node.js and npm. Developed and tested with Node 24.22.2 (npm 11.19.1); `.nvmrc` pins major 24, so `nvm use` reproduces it. The minimum is Node 20.12, declared in `engines`.
-- `apps/api/src/main.ts` calls `process.loadEnvFile`, which needs Node 20.12 or later.
+- Node.js 24 (`nvm use` selects it from `.nvmrc`) and npm.
 - For `npm run dev:gemini` only: a Google API key. `npm run dev` needs no key.
 
 ## Run
